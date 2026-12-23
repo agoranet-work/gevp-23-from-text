@@ -1,0 +1,2520 @@
+
+
+
+
+Network Working Group                                        A. Konviser
+Internet-Draft                                       Gravit Open Network
+Intended status: Informational                          23 December 2026
+Expires: 26 June 2027
+
+
+             Gravit Epistemic Verification Protocol (GEVP)
+                          draft-gravit-gevp-23
+
+Abstract
+
+   The Gravit Epistemic Verification Protocol (GEVP) defines how signed
+   evidence Records about an Artifact are screened, grouped by
+   independent source and evaluated, so that a claim is never promoted
+   beyond what independent evidence supports.  It specifies the
+   Epistemic State Machine, the Record format and its signature, the
+   meaning of the signed result of a Record, a verifier registry
+   accepted under a threshold of root keys, a content-addressed Decision
+   Record that anyone can reproduce, and optional signed receipts that
+   let an auditor check a history of decisions offline.  An experimental
+   extension lets a relying party reject any action taken under a
+   mandate that its issuer has suspended or revoked, even while the
+   agent's token is still valid, and lets both sides name the evidence
+   profile a decision must meet.  If a suspension names a key
+   compromise, only a key registered under the root keys after the
+   suspension can lift it.  The origin of an Artifact can sign a
+   statement of its content, time and schema, which makes the Artifact
+   VALIDATED.  It maps these states to the evidence taxonomy of the
+   Gravit Verifiable Epistemic Decision Standard (VEDS).
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 26 June 2027.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 1]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.  Code Components
+   extracted from this document must include Revised BSD License text as
+   described in Section 4.e of the Trust Legal Provisions and are
+   provided without warranty as described in the Revised BSD License.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+   2.  Conventions and Terminology . . . . . . . . . . . . . . . . .   3
+   3.  Epistemic State Machine . . . . . . . . . . . . . . . . . . .   4
+   4.  Protocol Data Types . . . . . . . . . . . . . . . . . . . . .   5
+     4.1.  Artifact  . . . . . . . . . . . . . . . . . . . . . . . .   5
+     4.2.  Artifact Statement  . . . . . . . . . . . . . . . . . . .   5
+     4.3.  Record  . . . . . . . . . . . . . . . . . . . . . . . . .   6
+     4.4.  The Signed Result . . . . . . . . . . . . . . . . . . . .   7
+     4.5.  Record Signature  . . . . . . . . . . . . . . . . . . . .   8
+     4.6.  Independence and Convergence  . . . . . . . . . . . . . .   8
+   5.  Verifier Registry and Trust Root  . . . . . . . . . . . . . .   9
+   6.  Admissibility Screening . . . . . . . . . . . . . . . . . . .  10
+   7.  Freshness . . . . . . . . . . . . . . . . . . . . . . . . . .  10
+   8.  Mandate State (Experimental)  . . . . . . . . . . . . . . . .  11
+     8.1.  Inputs  . . . . . . . . . . . . . . . . . . . . . . . . .  11
+     8.2.  Rule CANON-MND-013  . . . . . . . . . . . . . . . . . . .  12
+     8.3.  Resumption after a Reported Compromise  . . . . . . . . .  13
+     8.4.  What the Decision Record Shows  . . . . . . . . . . . . .  14
+   9.  Decision Record . . . . . . . . . . . . . . . . . . . . . . .  14
+     9.1.  Reproducibility . . . . . . . . . . . . . . . . . . . . .  14
+     9.2.  Result Vocabulary . . . . . . . . . . . . . . . . . . . .  15
+     9.3.  Re-evaluation over Time . . . . . . . . . . . . . . . . .  16
+     9.4.  Composing the Final State . . . . . . . . . . . . . . . .  17
+     9.5.  Rule CANON-VAL-002, Revision 2.0  . . . . . . . . . . . .  18
+     9.6.  Decision Record Members . . . . . . . . . . . . . . . . .  18
+   10. Decision Receipts . . . . . . . . . . . . . . . . . . . . . .  21
+   11. Hybrid Signature Profile (Experimental) . . . . . . . . . . .  22
+     11.1.  Hybrid Record Signature  . . . . . . . . . . . . . . . .  22
+     11.2.  Hybrid Registry and Trust Root . . . . . . . . . . . . .  22
+     11.3.  Log Roots and Receipts . . . . . . . . . . . . . . . . .  23
+     11.4.  What Does Not Change . . . . . . . . . . . . . . . . . .  23
+   12. Safety Properties . . . . . . . . . . . . . . . . . . . . . .  23
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 2]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   13. What a Decision Does Not Claim  . . . . . . . . . . . . . . .  24
+   14. Persistence . . . . . . . . . . . . . . . . . . . . . . . . .  25
+   15. Security Considerations . . . . . . . . . . . . . . . . . . .  25
+   16. Privacy Considerations  . . . . . . . . . . . . . . . . . . .  27
+   17. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  28
+   18. Implementation Status . . . . . . . . . . . . . . . . . . . .  28
+   19. VEDS Conformance Mapping  . . . . . . . . . . . . . . . . . .  31
+     19.1.  RAW and VALIDATED  . . . . . . . . . . . . . . . . . . .  31
+     19.2.  VERIFIED . . . . . . . . . . . . . . . . . . . . . . . .  32
+     19.3.  COMMITTED  . . . . . . . . . . . . . . . . . . . . . . .  32
+     19.4.  Aggregation Restriction  . . . . . . . . . . . . . . . .  32
+   20. References  . . . . . . . . . . . . . . . . . . . . . . . . .  32
+     20.1.  Normative References . . . . . . . . . . . . . . . . . .  32
+     20.2.  Informative References . . . . . . . . . . . . . . . . .  33
+   Appendix A.  Toward a CBOR and COSE Encoding (informative)  . . .  35
+   Appendix B.  Evidence Profiles (Experimental) . . . . . . . . . .  37
+   Appendix C.  Changes from draft-gravit-gevp-22  . . . . . . . . .  38
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  44
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  45
+
+1.  Introduction
+
+   Automated agents increasingly act on claims they cannot check
+   themselves: a payment is due, a price is confirmed, a step of a
+   procedure was completed.  GEVP answers one narrow question about such
+   a claim: given the Records that verifiers produced about it, what may
+   the claim be called, and on what basis?
+
+   GEVP does not decide whether a claim is true.  It decides whether
+   independent, signed and fresh evidence supports it, and it records
+   that decision so that any third party can reproduce it without
+   trusting the party that made it.  Its central rule is that
+   aggregating weak or non-independent evidence never by itself turns a
+   claim into a Verified Fact.
+
+   This document was previously published as the Verifiable Convergence
+   Protocol (VCP) and was renamed to avoid a collision with draft-
+   kamimura-scitt-vcp.
+
+2.  Conventions and Terminology
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+   Artifact:  A claim to be evaluated, identified by an artifact_id.
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 3]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   Record:  A statement by one verifier about one Artifact
+      (Section 4.3).
+
+   Operator:  The organisation responsible for one or more verifier
+      keys.  All keys of one Operator count as one source.
+
+   Verifier Registry:  The list of verifier keys, their Operators and
+      revocation status (Section 5).
+
+   Trust Root:  A set of root keys and a threshold; the Verifier
+      Registry is accepted only when signed by at least that many of
+      them.
+
+   Decision Record:  The outcome of evaluating one Artifact (Section 9).
+
+   Relation to RATS: the Remote ATtestation procedureS architecture
+   [RFC9334] uses "Evidence" and "Verifier" for claims an Attester makes
+   about itself and the entity that appraises them.  In this document a
+   Record is a claim a verifier makes about a third Artifact, and the
+   verifier evaluating Records is the GEVP verifier.  GEVP does not
+   appraise device or platform state; a RATS Attestation Result can,
+   however, be one input from which a verifier produces a Record.
+
+   Relation to SCITT: in the terms of the SCITT architecture [RFC9943],
+   each verifier that signs a Record is an Issuer, a Record is a
+   Statement about a Subject, and the GEVP Artifact (identified by its
+   artifact_id) is that Subject.  Records from several verifiers about
+   one Artifact are Signed Statements from several Issuers about the
+   same Subject, which RFC 9943, Section 6, explicitly allows.  A
+   transparency service can register such Signed Statements and return
+   Receipts in the sense of [RFC9942].  GEVP adds what the architecture
+   leaves to Relying Parties: the rule by which those Statements are
+   screened, grouped by independent Operator and turned into a Decision
+   Record.  The term "Artifact" in this document denotes a claim, not a
+   software or physical item as in RFC 9943.  Appendix A describes the
+   planned encoding.
+
+3.  Epistemic State Machine
+
+   An Artifact is in one of four states: RAW, VALIDATED, VERIFIED and
+   COMMITTED.  A decision establishes which of them the request
+   supports; no state is reached implicitly.  The Decision Record shows
+   which conditions held: artifact_admissibility (Section 9.6) for
+   VALIDATED, the counted Records for VERIFIED, and convergence for
+   COMMITTED.
+
+   *  RAW: received, not yet checked.
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 4]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  VALIDATED: an Artifact Statement (Section 4.2) is admissible: its
+      origin, integrity, freshness and schema are confirmed
+      (Section 19.1).
+
+   *  VERIFIED: at least one Record is counted.
+
+   *  COMMITTED: counted Records from independent sources converge
+      (Section 4.6) and every rule of Section 9.4 is satisfied.
+
+4.  Protocol Data Types
+
+4.1.  Artifact
+
+   An Artifact has an artifact_id (a non-empty string), a claim, a
+   provenance and an integrity hash (SHA3-256 of its content).  A
+   request to evaluate an Artifact names the claimed state, one of
+   Verified Fact, Probabilistic Assessment or Speculative Claim, or
+   none, and an evaluation context (Section 7).
+
+4.2.  Artifact Statement
+
+   The evaluation context MAY carry artifact_statement, an object with
+   these members, all strings:
+
+   *  artifact_id: equal to the artifact_id of the request;
+
+   *  content_sha3_256: the SHA3-256 hash of the Artifact's content, 64
+      lowercase hexadecimal characters;
+
+   *  created: the time the origin produced the content, in the Record
+      timestamp format;
+
+   *  schema_id: the identifier of the schema the claim follows, non-
+      empty;
+
+   *  key_id: the key of the origin, derived as for verifier keys
+      (Section 4.3);
+
+   *  signature: the Base64 Ed25519 signature over the UTF-8 octets of
+      these lines joined by a line feed, with no trailing line feed:
+      "gravit-artifact-v1", artifact_id, content_sha3_256, created,
+      schema_id.
+
+   The context then MUST also carry artifact_content, the canonical
+   Base64 encoding ([RFC4648], with padding) of the content.  The origin
+   is the Operator of key_id in the Verifier Registry (Section 5).
+   Members not listed above are ignored.
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 5]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   A statement is admissible only if all of the following hold, checked
+   in this order; the first that fails gives the reason:
+
+   1.  no_registry: no Verifier Registry was accepted;
+
+   2.  malformed: artifact_statement is not an object, a member is
+       missing or not a string, artifact_id or schema_id contains a line
+       break, content_sha3_256 or created is not of the form above,
+       schema_id is empty, or artifact_content is missing or not
+       canonical Base64;
+
+   3.  artifact_mismatch: artifact_id differs from the request;
+
+   4.  unknown_key or revoked_key: key_id is not in the Verifier
+       Registry, or is revoked;
+
+   5.  bad_signature: the signature is not the Base64 encoding of 64
+       octets, or does not verify;
+
+   6.  integrity: the SHA3-256 hash of the decoded content differs from
+       content_sha3_256;
+
+   7.  stale: the context carries a freshness policy (Section 7) and it
+       is invalid, or 0 <= evaluation_time - created <=
+       freshness_max_age_seconds does not hold; without a freshness
+       policy this check passes;
+
+   8.  schema_not_accepted: schema_id is not listed in accepted_schemas
+       of the Verifier Registry.
+
+   A statement without an accepted Verifier Registry makes the
+   evaluation result "not_evaluable" (Section 9.2).
+
+4.3.  Record
+
+   A Record has the following fields.
+
+   record_id:  Identifier of the Record.
+
+   verifier_id:  Identifier of the verifier that produced it.
+
+   theta:  The verifier's confidence, a finite number with at most six
+      decimals.
+
+   result:  The verifier's verdict on the claim: true, false or null
+      (Section 4.4).
+
+   timestamp:  UTC time of the check, exactly in the form YYYY-MM-
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 6]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+      DDTHH:MM:SSZ.
+
+   provenance:  The root of the evidence the verifier used.
+
+   integrity_hash:  Hash of the exact content checked.
+
+   key_id:  The first 16 hexadecimal characters of the SHA-256 hash of
+      the verifier's raw 32-byte Ed25519 public key.
+
+   signature:  Base64 Ed25519 [RFC8032] signature over the signing
+      message (Section 4.5).
+
+4.4.  The Signed Result
+
+   The result field is the producing verifier's verdict on the claim,
+   and it is covered by the Record's signature:
+
+   *  true: the verifier's check supports the claim.
+
+   *  false: the verifier's check contradicts the claim.
+
+   *  null: the check gave no verdict, for example because it could not
+      be performed.
+
+   An implementation MUST NOT classify an Artifact as a Verified Fact
+   unless at least two independent sources (Section 4.6) are represented
+   by counted Records whose result is true.  Any counted Record whose
+   result is false MUST prevent a Verified Fact, even if Records with
+   result true outnumber it.  A Record whose result is null supports
+   nothing and contradicts nothing.  Counted Records are the admissible
+   Records (Section 6) when a Verifier Registry is in use, and all
+   Records otherwise.  For this rule, sources (Section 4.6) are formed
+   from the counted Records whose result is true only; a Record with
+   result false or null does not join two groups of such Records into
+   one source.  The Decision Record MUST list the record_id of every
+   counted Record with result false and of every counted Record with
+   result null, whatever state the Artifact reaches (Section 9.6), so
+   that a supported claim, a contradicted claim and a claim without a
+   verdict produce different Decision Records.
+
+   If at least one counted Record has result false and none has result
+   true, the claim is contradicted and nothing supports it.  An
+   implementation MUST NOT then report the status SUCCESS for a request
+   that claims a state; the status is DEGRADED, and the reason names the
+   contradiction (Section 9.4).  The state itself is not changed.
+   Counted Records with result null do not matter for this: they neither
+   support nor contradict.
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 7]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+4.5.  Record Signature
+
+   The signing message is the UTF-8 encoding of the following eight
+   lines joined by a single line feed (U+000A), with no trailing line
+   feed: the literal "gravit-evidence-v1"; the artifact_id; the
+   record_id; theta formatted with exactly six decimals; the result as
+   "true", "false" or "null"; the timestamp; the provenance; the
+   integrity_hash.  Text fields MUST NOT contain line breaks.  A Record
+   whose theta cannot be represented exactly with six decimals is
+   malformed.
+
+   theta is read as an IEEE 754 binary64 value.  Its text in the signing
+   message is the correctly rounded decimal representation of that value
+   with exactly six digits after the decimal point, preceded by "-" for
+   negative values; negative zero is written "0.000000".  The Record is
+   malformed if this text, read back as binary64, does not equal theta.
+
+   Binding the artifact_id into the message prevents a valid signature
+   from being replayed onto another Artifact.
+
+4.6.  Independence and Convergence
+
+   Records that share a verifier identity or a provenance, directly or
+   through a chain of other Records, form one source.  When a Verifier
+   Registry is in use, the verifier identity is the Operator of the
+   signing key, so that all keys of one Operator form one source.
+   verifier_id is then not used for grouping: it is not signed, so a
+   relay that changes it must neither merge two Operators into one
+   source nor split one Operator into several.  Each source is
+   represented by its Record with the lowest theta, so a source cannot
+   outvote itself.
+
+   Over the representatives, let h be the share with theta of at least
+   0.7 and f the share with theta below 0.5.  Convergence holds when
+   there are at least two representatives, h > 0.7 and f < 0.3.
+
+   Records about different content do not corroborate each other.  When
+   a Verifier Registry is in use, an implementation MUST NOT classify an
+   Artifact as a Verified Fact if two counted Records carry different
+   integrity_hash values, whatever their results.  This is part of the
+   rule CANON-SIG-011 (Section 9.4).  One registered Operator that signs
+   a Record with another integrity_hash therefore prevents a Verified
+   Fact, as one that signs result false does.
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 8]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+5.  Verifier Registry and Trust Root
+
+   The Verifier Registry lists, for each key, its key_id, public key,
+   Operator and whether it is revoked.  It is distributed together with
+   detached signatures by root keys; each root key signs the octets
+   "gravit-registry-v1" followed by a line feed and the exact registry
+   file.  The Trust Root lists the root keys and a threshold, which MUST
+   be greater than half of the root keys.  An implementation MUST accept
+   the registry only if at least threshold distinct root keys produced
+   valid signatures.
+
+   The key_id of a root key is derived from its Ed25519 public key as
+   for verifier keys (Section 4.3); this also holds for the root key
+   pairs of the hybrid profile (Section 11.2).  The detached signature
+   file is UTF-8 text with one signature per line: the root key_id, a
+   single space, and the Base64 encoding of the 64-octet Ed25519
+   signature.  Spaces, tabs and carriage returns at the start and end of
+   a line are removed; empty lines and lines beginning with "#" are
+   ignored.  Any other line makes the registry rejected.  A line whose
+   key_id is not in the Trust Root, or whose signature does not verify,
+   is not counted.
+
+   A registry entry MAY carry valid_from, a timestamp in the Record
+   format stating from when the Trust Root lists the key.  It is covered
+   by the root signatures like every other member, so an Operator cannot
+   set it for its own keys.  A value that is not a string makes the
+   registry rejected; a string that is not a valid timestamp is treated
+   as absent. valid_from is used only by the experimental rule of
+   Section 8.3.
+
+   A registry MAY carry withdrawn_mandate_events, a list of SHA3-256
+   digests, each written as 64 lowercase hexadecimal characters, of the
+   canonical JSON ([RFC8785]) of a mandate event as it is given to the
+   verifier.  It is covered by the root signatures like every other
+   member.  Any other value makes the registry rejected; a registry
+   without the member withdraws nothing.  It is used only by the
+   experimental rule of Section 8.2.
+
+   A registry MAY carry accepted_schemas, a list of non-empty strings
+   without line breaks: the schemas an Artifact Statement may name
+   (Section 4.2).  It is covered by the root signatures like every other
+   member, so a requester cannot extend it.  Any other value makes the
+   registry rejected; a registry without the member accepts no schema.
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                  [Page 9]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   Without an accepted Verifier Registry, an implementation MUST NOT
+   classify an Artifact higher than Probabilistic Assessment, and the
+   Decision Record MUST state that the evaluation of independent signed
+   evidence was not possible, whatever state the Artifact reaches.  It
+   does so with the member registry, false, under CANON-SIG-011
+   (Section 9.6).
+
+6.  Admissibility Screening
+
+   With a Verifier Registry, each Record is admissible only if it passes
+   the following checks, in this order; the first failing check gives
+   the reason for exclusion: unsigned (no key_id or no signature),
+   unknown_key, revoked_key, malformed (the signing message cannot be
+   formed), bad_signature.  Excluded Records MUST be listed in the
+   Decision Record with their reason.  Excluding a Record never rejects
+   the Artifact by itself; it only removes the Record from the evidence
+   that counts.
+
+   Before any other check, and with or without a Verifier Registry, a
+   Record whose members do not have the types of Section 4.3 (text
+   members that are strings, theta a finite number, result true, false
+   or null) is excluded with the reason malformed.  Without a Verifier
+   Registry, verifier_id is one of these text members.  With a Verifier
+   Registry, malformed refers only to the members that form the signing
+   message (Section 4.5), together with key_id and signature.
+   verifier_id is not signed: a missing, null or otherwise invalid
+   verifier_id MUST NOT make a signed Record inadmissible.  Otherwise
+   anyone who relays a request could remove it from a Record whose
+   result is false and so lift the effect required by Section 4.4.  With
+   a Verifier Registry, the verifier identity is the Operator of the
+   signing key (Section 4.6), not verifier_id.
+
+7.  Freshness
+
+   The evaluation context MAY declare a freshness policy with
+   evaluation_time (a timestamp in the Record format) and
+   freshness_max_age_seconds (a non-negative integer).  If either is
+   present, both MUST be valid and every counted Record (Section 4.4)
+   MUST satisfy 0 <= evaluation_time - timestamp <=
+   freshness_max_age_seconds; otherwise the classification is lowered
+   (Section 9.4).  Without a policy, every counted Record needs a non-
+   empty timestamp.  Excluded Records are not checked for freshness.
+   The implementation never reads its own clock; the caller decides what
+   "now" is, which keeps decisions reproducible.
+
+   Time bounds (informative).  A timestamp written by a verifier is a
+   claim, not a proof.  A deployment can bound the time of a check from
+   both sides: an upper bound from time-stamp tokens [RFC3161] of at
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 10]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   least two independent Time-Stamping Authorities over the Record,
+   counting the second earliest, so that one authority cannot move the
+   time; and a lower bound by placing in the checked content a value
+   from a public randomness beacon that could not be known before a
+   given round.  The check then happened within that interval.  Such
+   bounds are carried in the evidence the integrity_hash covers and do
+   not change the evaluation rules of this document.
+
+8.  Mandate State (Experimental)
+
+   An agent may act in another organisation under a mandate, the
+   delegated authority given to it by an issuer.  When the issuer
+   suspends or revokes the mandate, a relying party that learns of it
+   only when the agent's token expires keeps accepting actions in the
+   meantime.  This section lets the relying party take signed mandate
+   events into account, so that a decision is rejected from the time of
+   a suspension or revocation, and so that the Decision Record shows
+   which mandate state the decision relied on.  It is experimental;
+   deployments that do not name a mandate are not affected, and their
+   decision_id does not change.
+
+   The events are those of Mandate Lifecycle Events [MLE], a proposed
+   profile of the OpenID Shared Signals Framework [OPENID.SSF], carried
+   as Security Event Tokens [RFC8417]; the Cross-Domain Agent Suspension
+   and Revocation Framework [ASF] describes how such events stop an
+   agent across organisations.  This document does not define transport
+   or a new event vocabulary.  An adapter receives and checks the tokens
+   and passes the verifier one canonical event per token; the verifier
+   stays offline and never reads a clock.
+
+8.1.  Inputs
+
+   The evaluation context MAY name a mandate: an object with mandate_id
+   and issuer, both non-empty strings without line breaks.  The issuer
+   is an Operator of the Verifier Registry (Section 5).  The context MAY
+   then carry mandate_events, a list of canonical events, each an object
+   with the strings mandate_id, event_type, event_timestamp (in the
+   Record format), issuer, set_sha256 (64 lowercase hexadecimal
+   characters, the SHA-256 of the token as received), key_id and
+   signature, and, for mandate-suspended and mandate-resumed, a non-
+   empty suspension_id.  The event types are mandate-suspended, mandate-
+   resumed, mandate-revoked and stream-verification.  An event MAY carry
+   reason, a non-empty string without line breaks; the value
+   "compromise" on mandate-suspended marks a suspension because a key of
+   the issuer is suspected or known to be compromised (Section 8.3).
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 11]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   The issuer signs, with Ed25519 [RFC8032], the UTF-8 octets of these
+   lines joined by a line feed: "gravit-mandate-event-v1", mandate_id,
+   event_type, suspension_id (the empty string if absent),
+   event_timestamp, issuer and set_sha256.  An event that carries reason
+   is signed over the same lines with the first line "gravit-mandate-
+   event-v2" and reason added as the last line; events without reason
+   keep "gravit-mandate-event-v1", so that their signatures and the
+   decisions that counted them do not change.  The signature is carried
+   as the Base64 encoding of the 64-octet signature.
+
+8.2.  Rule CANON-MND-013
+
+   Events are checked in request order.  An event is excluded, with the
+   first reason that applies, if it is malformed; is listed in
+   withdrawn_mandate_events of the Verifier Registry (Section 5), with
+   the reason "withdrawn by the Trust Root"; names another mandate_id or
+   another issuer; is unsigned; is signed by a key that is unknown; is
+   signed by a revoked key and is neither mandate-suspended nor mandate-
+   revoked; is signed by a key of another Operator than the issuer; has
+   a signature that does not verify; or, when the context has an
+   evaluation_time, has an event_timestamp after it.  The other events
+   are counted.
+
+   A revoked key is listed without a time, so excluding all its events
+   would also remove the suspensions and revocations it signed before it
+   was revoked, and a suspended or revoked mandate would become active
+   without any resumption. mandate-suspended and mandate-revoked can
+   only lead to a refusal ([MLE], Section 5.9); they therefore keep
+   counting when their key is revoked, and their signature and Operator
+   are still checked.  Every other event of a revoked key is excluded.
+   A forged suspension or revocation signed with a compromised key is
+   removed by the Trust Root through withdrawn_mandate_events, which
+   needs the root threshold.
+
+   The mandate state is derived as follows, following the ordering rules
+   of [MLE].  If any counted event is mandate-revoked, the state is
+   revoked; revocation is terminal.  Otherwise, if some suspension_id
+   has a counted mandate-suspended and no counted mandate-resumed, the
+   state is suspended; a resumption closes only the suspension with its
+   own suspension_id, also when it is counted first.  Otherwise the
+   state is active.  The state is unknown when the mandate reference is
+   malformed, mandate_events is not a list, no Verifier Registry was
+   accepted, or the evaluation_time is invalid.
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 12]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   The context MAY set mandate_liveness_max_age_seconds, a non-negative
+   integer.  Then an active state additionally needs a counted stream-
+   verification event with 0 <= evaluation_time - event_timestamp <=
+   that value; otherwise, or if the value or the evaluation_time is
+   missing or invalid, the state is unknown.  When signals stop
+   arriving, the mandate is no longer trusted.
+
+   If the request names a mandate and its state is not active, there is
+   no final state and the status is REJECTED.  The token's own expiry
+   plays no part.  Position in the order of Section 9.4: after every
+   constraint and cap.
+
+8.3.  Resumption after a Reported Compromise
+
+   A forged suspension can at worst cause a refusal; a forged resumption
+   could let an unauthorised action pass.  If a key of the issuer is
+   compromised, whoever holds it can sign a resumption that closes the
+   suspension raised because of it.  This subsection closes that case.
+
+   After the events are counted, a counted mandate-resumed whose
+   suspension_id has a counted mandate-suspended with reason
+   "compromise" stays counted only if its key has a valid_from in the
+   Verifier Registry (Section 5) that is later than the event_timestamp
+   of that suspension, or of the latest such suspension if there are
+   several.  Otherwise it is excluded with the reason "resumption after
+   compromise needs a key registered after the suspension", and the
+   mandate stays suspended.  A key without a valid timestamp in
+   valid_from never lifts such a suspension.  The excluded events are
+   listed in order of their position in the request.  Suspensions with
+   any other reason, or none, are resumed as before; revocation stays
+   terminal.
+
+   The registration of a new key needs the threshold of the Trust Root,
+   which the holder of the compromised key does not have.  The issuer
+   therefore suspends with reason "compromise", has a new key added with
+   a valid_from after the suspension and the old key revoked, and
+   resumes with the new key.  The suspension stays counted after the old
+   key is revoked (Section 8.2).  The holder of the old key can still
+   sign suspensions and revocations, also after it is revoked; both can
+   only lead to refusals, and the Trust Root can withdraw them.  Two
+   compromises are handled one suspension at a time: each suspension for
+   compromise needs a key registered after it.
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 13]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+8.4.  What the Decision Record Shows
+
+   The Decision Record carries the member mandate (Section 9.6):
+   mandate_id, mandate_state, the number of counted events, the excluded
+   events with their reasons, and mandate_events_digest, the lowercase
+   hexadecimal SHA3-256 of the canonical JSON [RFC8785] of the list of
+   counted events, sorted by their canonical JSON.  A third party can
+   thus check offline that a given decision was made with a suspension
+   known and was rejected.  Retained tokens and delivery
+   acknowledgements show that a stop was signalled and received; the
+   Decision Record adds which decision took it into account.  It does
+   not show that no other decision was made without it; that needs a log
+   of decisions (Section 10).  A later event leads to a new decision
+   (Section 9.3); the earlier record is not changed.
+
+9.  Decision Record
+
+   Evaluating an Artifact produces a Decision Record with: the
+   artifact_id; the identifiers of every rule applied; the final state;
+   a status of SUCCESS, DEGRADED or REJECTED (Section 9.4); the
+   record_id of every Record; the convergence metrics of every rule; the
+   reason; the excluded Records with their reasons; and the SHA-256
+   digests of the Verifier Registry and Trust Root used, if any.
+
+   The decision_id is the first 16 hexadecimal characters of the
+   SHA3-256 hash of the JSON Canonicalization Scheme [RFC8785]
+   serialization of all other members (Section 9.6).  Identical inputs
+   therefore give an identical Decision Record on any machine and in any
+   conformant implementation.
+
+   An implementation SHOULD also state whether the claim was evaluated
+   or could not be evaluated, for example because no Verifier Registry
+   was available or the freshness policy was incomplete.  A claim
+   refused after evaluation and a claim that could not be evaluated are
+   different facts and MUST NOT be presented as the same.  It SHOULD
+   state what independence rests on: for each Operator involved, either
+   the evidence of its independence that the registry references, or
+   that its independence is assumed, not evidenced.  Two valid
+   signatures are not proof of two independent organisations.
+
+9.1.  Reproducibility
+
+   The inputs of a decision are: the request (artifact_id, claimed
+   state, Records and evaluation context), the octets of the Verifier
+   Registry and of the Trust Root, if any, and the rules with their
+   revisions.  An implementation MUST compute the Decision Record from
+   these inputs alone.  It MUST NOT use its own clock (the evaluation
+   time is part of the context, Section 7), network lookups, randomness,
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 14]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   or state kept from earlier evaluations.
+
+   A third party that holds the same inputs MUST obtain the same
+   Decision Record, decision_id included, without contacting the
+   implementation that produced it.  The Decision Record identifies the
+   registry and Trust Root by their SHA-256 digests and the rules by
+   their identifiers; an implementation SHOULD publish the revision of
+   every rule it applies, so that each input can be located.
+
+9.2.  Result Vocabulary
+
+   With each Decision Record an implementation MUST make available an
+   evaluation result, either "evaluated" or "not_evaluable", and the
+   reasons for it. "not_evaluable" means that a rule needed for the
+   claimed state could not be checked, for example because no Verifier
+   Registry was available or the freshness policy in the context was
+   incomplete.  An evaluated refusal and a check that could not be
+   completed MUST NOT be reported with the same value.
+
+   The evaluation result is not a member of the Decision Record and is
+   not covered by decision_id.  Portable expected values for it are part
+   of the published test suite (Section 18).  A freshness policy that is
+   present but invalid or incomplete makes the result "not_evaluable";
+   so does an Artifact Statement without an accepted Verifier Registry
+   (Section 4.2).
+
+   The four verification states of [I-D.krausz-verification-state]
+   relate to GEVP as follows, with respect to the claimed state.  This
+   mapping is informative.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 15]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   +========================================+================+
+   | GEVP                                   | verification   |
+   |                                        | state          |
+   +========================================+================+
+   | evaluated, SUCCESS                     | verified       |
+   +----------------------------------------+----------------+
+   | evaluated, an admissible Record with   | contradicted   |
+   | result false blocks the claimed state, |                |
+   | or no counted Record with result true  |                |
+   | stands against it (Section 4.4)        |                |
+   +----------------------------------------+----------------+
+   | evaluated, DEGRADED or REJECTED for    | indeterminate, |
+   | any other reason                       | with the GEVP  |
+   |                                        | reason         |
+   +----------------------------------------+----------------+
+   | not_evaluable                          | not_evaluated  |
+   +----------------------------------------+----------------+
+
+                             Table 1
+
+   A not_evaluable decision may have checked some rules.  It is mapped
+   to not_evaluated so that an incomplete check is never read as a
+   result about the claim.
+
+9.3.  Re-evaluation over Time
+
+   A Decision Record is a statement about its inputs at the evaluation
+   time.  When an input changes (a key is revoked, a Record ages past
+   its Freshness Bound, a new Verifier Registry is published), the
+   earlier record is not changed.  Instead, a new decision is made, and
+   it MAY name the decision it replaces.
+
+   To do so, the evaluation context carries supersedes, the decision_id
+   of the earlier Decision Record.  The new Decision Record then carries
+   the member supersedes with that value, and its decision_id covers it.
+   The value MUST be the decision_id of an earlier Decision Record for
+   the same artifact_id.  An implementation MUST accept only 16
+   lowercase hexadecimal characters; any other value is not recorded,
+   and the reason states that it was ignored.  A Decision Record without
+   supersedes has no such member, so records made before this revision
+   keep their decision_id.
+
+   An implementation evaluates each request on its own and cannot know
+   whether the earlier decision exists.  A reader that follows a chain
+   of supersedes SHOULD check that each earlier record exists and
+   concerns the same artifact_id.  When to re-evaluate is a matter of
+   deployment policy.
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 16]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+9.4.  Composing the Final State
+
+   The classification uses the order RAW < Validated < Speculative Claim
+   < Probabilistic Assessment < Verified Fact.  Rules are of two kinds.
+   A state gate grants a state when its condition holds: CANON-NAL-001
+   grants Verified Fact, CANON-VER-003 and CANON-VAL-002 the states
+   their rule revisions name (Section 9.5).  The gate state is the state
+   granted by the satisfied gate with the highest required verification
+   state (COMMITTED, then VERIFIED, then VALIDATED); if no gate grants a
+   state, there is no final state.
+
+   Constraints are then evaluated against the gate state and applied to
+   the current state in this fixed order, which does not depend on how
+   rule identifiers sort:
+
+   1.  CANON-FRS-005, freshness (Section 7): lowers by one state.
+
+   2.  CANON-IND-004, independence (Section 4.6): lowers by one state.
+
+   3.  CANON-NSD-007, re-verification over time: informative, never
+       lowers.
+
+   4.  CANON-PRV-006, provenance for decisions the context marks as high
+       impact: lowers by one state.
+
+   5.  CANON-RES-012, the signed result (Section 4.4): caps at
+       Probabilistic Assessment.
+
+   6.  CANON-SIG-011, signed evidence over one content (Section 5,
+       Section 4.6): caps at Probabilistic Assessment.
+
+   Each failing constraint that lowers moves the current state one step
+   down; lowering RAW leaves no final state.  Each failing cap sets the
+   current state to Probabilistic Assessment if it is higher.  Since
+   every cap follows every lowering, the final state is the gate state
+   lowered by one step per failing lowering constraint, and then capped.
+   After all of them, an Artifact Statement that is given but not
+   admissible leaves no final state (Section 9.5); then CANON-MND-013
+   (Section 8) and then an evidence profile (Appendix B) apply when the
+   context asks for them; a failing one leaves no final state.  A later
+   revision that adds a rule MUST state its position in this order.
+
+   The status is REJECTED when there is no final state.  Otherwise it is
+   SUCCESS when no state was claimed, when the final state is higher
+   than the claimed state, or when it equals the claimed state and no
+   constraint lowered or capped the state.  It is DEGRADED when the
+   final state is lower than the claimed state, or when it equals the
+   claimed state but was reached only after a constraint lowered or
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 17]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   capped it.  It is also DEGRADED, and not SUCCESS, when a state was
+   claimed and the claim is contradicted without any support
+   (Section 4.4), even if the final state is higher than the claimed
+   state.  DEGRADED thus also tells the reader that a rule took effect
+   on the way to a modest claim.
+
+9.5.  Rule CANON-VAL-002, Revision 2.0
+
+   CANON-VAL-002 grants Speculative Claim when the context carries an
+   admissible Artifact Statement (Section 4.2).  It needs no Record.
+   When Records are counted, a gate with a higher required verification
+   state decides as before (Section 9.4).
+
+   When the context carries an Artifact Statement that is not
+   admissible, there is no final state and the status is REJECTED,
+   whatever Records are given: a RAW Artifact MUST NOT be treated as
+   admissible evidence (Section 19.1).  The reason is "CANON-VAL-002:
+   artifact statement not admissible (<reason>)", with the reason of the
+   first failing check.
+
+   When the context carries no Artifact Statement, CANON-VAL-002 is
+   evaluated as in draft-gravit-gevp-20: it holds when at least one
+   Record is counted.  CANON-VER-003 then holds as well and ranks
+   higher, so the rule decides no outcome, and Decision Records,
+   decision_id included, are those of draft-gravit-gevp-20.
+
+9.6.  Decision Record Members
+
+   This section defines the members of a Decision Record as JSON, so
+   that an independent implementation can reproduce a published
+   decision_id from the inputs of Section 9.1.  The rule texts and
+   identifiers come from the rule revisions (the Binding files) in use;
+   they are inputs, and their revision is published with the
+   implementation.  "Every rule" below means the state gates and then
+   the constraints, each group sorted by requirement_id.
+
+   artifact_id:
+      The artifact_id of the request.
+
+   requirement_ids:
+      The requirement_id of every rule, followed by "CANON-MND-013" when
+      the context names a mandate.
+
+   final_epistemic_state:
+      The final state as its name, or null.
+
+   status:
+      "SUCCESS", "DEGRADED" or "REJECTED".
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 18]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   evidence_ids:
+      The record_id of every Record of the request, excluded ones
+      included, in request order; null where the record_id is not a
+      string.
+
+   convergence_metrics:
+      An object with one member per rule, named by its requirement_id.
+      For a constraint it holds constraint_ok (true or false) and the
+      counts and lists the rule reports; for a state gate, the counts
+      and the shares h and f it computed (Section 4.6).  The members of
+      each rule are those shown in the published test vectors.  Two are
+      required by this document.  Under CANON-RES-012,
+      contradicting_records and no_verdict_records list the record_id of
+      every counted Record with result false and null, in request order,
+      next to supporting_sources; these three members are present when
+      the gate state is Verified Fact, and otherwise when at least one
+      counted Record has result false or null.  Under CANON-SIG-011,
+      registry is false in every decision made without an accepted
+      Verifier Registry.
+
+   canon_trace:
+      For every rule that names one, the first entry of its
+      canonical_reference.
+
+   reverse_trace:
+      For every rule, and within it for every Record of the request, an
+      object with evidence_id (as in evidence_ids), binding_id (the
+      requirement_id), canon_reference (the first canonical reference,
+      or "unknown"), policy_obligation (the first 120 characters of the
+      rule's description with leading and trailing white space removed,
+      followed by "...", or "" if the description is empty),
+      achieved_state (the state the rule granted as its name, or the
+      string "None") and is_winning_gate (the string "True" for the gate
+      that set the gate state, otherwise "False").
+
+   reason:
+      "All applicable Bindings satisfied" if no reason applies;
+      otherwise the reasons joined by "; ": "no state_gate Binding's
+      verification condition was satisfied" when no gate grants a state,
+      then, for each constraint that lowered or capped the state, its
+      requirement_id, ": " and its reason (for CANON-RES-012 also when
+      the claim is contradicted without any support, whether or not a
+      state was claimed), and, when the final state is below the claimed
+      state, "claimed '<claimed>' not justified by evidence; capped at
+      '<final>'"; then, when an Artifact Statement is given but not
+      admissible (Section 9.5), "CANON-VAL-002: artifact statement not
+      admissible (<reason>)"; then, when the mandate state is not
+      active, "CANON-MND-013: mandate <state> (<reason>)"; then, when an
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 19]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+      evidence profile is not met, "evidence profile not met: " followed
+      by the unmet requirements joined by ", ".  If the reason was "All
+      applicable Bindings satisfied" before one of these three is added,
+      it is replaced instead of joined.  The reason texts of the rules
+      are those of the reference implementation (Section 18).
+
+   c_down:
+      true if the status is SUCCESS or DEGRADED.
+
+   c_up:
+      true if a gate granted a state.
+
+   excluded_evidence:
+      One object per excluded Record, in request order, with record_id
+      (or null) and reason.
+
+   registry_digest, trust_root_digest:
+      Lowercase hexadecimal SHA-256 of the octets of the Verifier
+      Registry and of the Trust Root, or null.
+
+   artifact_admissibility:
+      Present only when the context carries artifact_statement
+      (Section 4.2): an object with admissible (true or false), reason
+      (the first failing check, or the empty string), origin (the
+      Operator of key_id when key_id is in the Verifier Registry,
+      otherwise null) and content_sha3_256 (the hash the verifier
+      computed over the decoded artifact_content, or null when it is not
+      canonical Base64).  A Decision Record without it is unchanged, so
+      its decision_id is unchanged.
+
+   supersedes:
+      Present only as described in Section 9.3.
+
+   mandate:
+      Present only when the context names a mandate (Section 8): an
+      object with mandate_id (or null if the reference is malformed),
+      mandate_state ("active", "suspended", "revoked" or "unknown"),
+      mandate_events_digest (or null), counted_events (an integer),
+      excluded_events (one object per excluded event, in request order,
+      with index and reason) and reason.
+
+   evidence_profile:
+      Present only when the context names an evidence profile
+      (Appendix B): an object with profile_id, version, profile_digest
+      (each null if the profile is malformed), met (true or false) and
+      unmet (a list of strings).
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 20]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   A machine-readable statement of every reason text and every metric
+   member, independent of the reference code, is planned; until then the
+   published test vectors are authoritative for them.
+
+10.  Decision Receipts
+
+   A service that evaluates Artifacts on behalf of others MAY issue a
+   receipt for each Decision Record.  A receipt names the service, the
+   service's key_id, an account, a sequence number, the issue time, the
+   implementation version, the artifact_id, the decision_id, the final
+   state and status, the SHA-256 hash of the canonical request, the
+   SHA-256 hash of the exact result returned, and the SHA-256 hash of
+   the previous receipt of the same account (all zeros for the first).
+   The service signs the canonical JSON of the receipt with Ed25519.
+
+   As implemented by the reference service, a receipt is a JSON object
+   with these members: format ("gravit-verifier-receipt-1"), service,
+   service_key_id, account, seq (an integer starting at 1 per account),
+   issued_at (a timestamp in the Record format), verifier_version,
+   artifact_id, decision_id, final_epistemic_state, status,
+   registry_status (which registry was used), request_sha256,
+   result_sha256 and prev_entry_hash (64 "0" characters for seq 1).
+   Hashes are lowercase hexadecimal.  request_sha256 covers the
+   canonical JSON of the request object as submitted, and result_sha256
+   the canonical JSON of the result returned.  Canonical JSON here is
+   [RFC8785]; for these members, which are strings and one integer, it
+   equals JSON with sorted keys, no insignificant white space and UTF-8
+   text.  The signature is the Base64 Ed25519 signature over that
+   serialization of the receipt and is carried next to the receipt, not
+   inside it, so prev_entry_hash, the SHA-256 of the previous receipt's
+   canonical JSON, does not cover the previous signature.  Test vectors
+   for a valid receipt are published with the service software
+   development kits; vectors for altered and removed receipts are
+   planned.  Detecting a removed last receipt needs a trusted
+   checkpoint, such as a signed log head.
+
+   An auditor who holds the service's public key can then check, without
+   trusting the service, that every receipt is signed, that each result
+   matches its receipt, and that the chain of receipts is unbroken, so
+   that a receipt removed or altered later is detected.
+
+   A Decision Receipt is not a Receipt in the sense of [RFC9943] and
+   [RFC9942]: it is a hash chain per account, signed by the evaluating
+   service, and it proves no inclusion in a Verifiable Data Structure.
+   A deployment that also wants transparency across accounts can
+   register each Decision Record with a transparency service and keep
+   the resulting COSE Receipt next to the Decision Receipt (Appendix A).
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 21]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+11.  Hybrid Signature Profile (Experimental)
+
+   This section defines an optional profile that adds ML-DSA-65
+   [FIPS204] signatures to the Ed25519 [RFC8032] signatures of Sections
+   4.5 and 5.  Its purpose is that Records and registries signed today
+   remain verifiable after Ed25519 can be forged.  The reference
+   verifier implements it as an experimental module that is not yet used
+   for decisions (Section 18).
+
+11.1.  Hybrid Record Signature
+
+   The signing message is built as in Section 4.5, with the first line
+   "gravit-evidence-v2" instead of "gravit-evidence-v1".  It is built
+   once; the Ed25519 signature and the ML-DSA-65 signature are both
+   computed over these identical octets.  ML-DSA-65 is used with an
+   empty context string.
+
+   A hybrid Record carries signature_mldsa, the Base64 ML-DSA-65
+   signature, in addition to signature.  An implementation MUST admit a
+   hybrid Record only if both signatures are valid under the two public
+   keys listed for its key_id in the Verifier Registry.  It MUST NOT
+   admit a hybrid Record on the Ed25519 signature alone.  A Record whose
+   ML-DSA-65 signature is absent is excluded with the reason
+   "missing_signature_mldsa"; one whose ML-DSA-65 signature does not
+   verify is excluded with the reason "bad_signature_mldsa".
+
+   A Record is hybrid when the registry entry of its key_id lists an ML-
+   DSA-65 public key.  The reference module checks a hybrid Record in
+   this order and gives the first failing check as the reason: malformed
+   (member types), unsigned, missing_signature_mldsa, malformed (the
+   signing message cannot be formed), bad_signature,
+   bad_signature_mldsa.  Where the registry checks unknown_key and
+   revoked_key fall in this order, and whether a key with an ML-DSA-65
+   entry may still sign "gravit-evidence-v1" Records, are open questions
+   of this experimental profile; the profile is not used for decisions
+   until they are settled and covered by test vectors.
+
+   Because the domain line differs, a signature over a "gravit-evidence-
+   v1" message cannot be presented as a hybrid signature, nor the
+   reverse.
+
+11.2.  Hybrid Registry and Trust Root
+
+   A registry entry of a hybrid key lists both its Ed25519 and its ML-
+   DSA-65 public key.  The root signatures over the registry bind the
+   two keys; no separate binding statement is defined.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 22]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   In a hybrid Trust Root each root key is a pair of an Ed25519 and an
+   ML-DSA-65 key.  Each signs the octets "gravit-registry-v2" followed
+   by a line feed and the exact registry file.  A root key counts toward
+   the threshold only if both of its signatures are valid.
+
+   The detached signature file holds one line per root key: the root
+   key_id, the Base64 Ed25519 signature and the Base64 ML-DSA-65
+   signature, separated by single spaces.
+
+11.3.  Log Roots and Receipts
+
+   A service that publishes daily log roots [RFC9162] SHOULD sign each
+   root additionally with SLH-DSA-SHA2-128s [FIPS205], whose security
+   rests on hash functions only.  The signed message is the UTF-8
+   encoding of four lines joined by a single line feed, with no trailing
+   line feed: the literal "gravit-logroot-v1"; the date as YYYY-MM-DD;
+   the tree size in decimal; the Merkle root as 64 lowercase hexadecimal
+   characters.  SLH-DSA is used in pure mode with an empty context
+   string.  A service that issues Decision Receipts (Section 10) under
+   this profile signs each receipt with Ed25519 and ML-DSA-65 over the
+   same canonical JSON.
+
+   Before Ed25519 is considered forgeable, a service SHOULD publish one
+   record listing all earlier log roots, signed under this profile and
+   timestamped [RFC3161], so that earlier evidence stays provable by
+   inclusion.
+
+11.4.  What Does Not Change
+
+   The Decision Record is not signed; it is recomputed by any party from
+   the same inputs, and its decision_id is defined as in Section 9.
+   Records signed under "gravit-evidence-v1" remain valid as such and
+   are never reported as covered by this profile.
+
+12.  Safety Properties
+
+   This section states, informatively, what the rules above guarantee.
+   Let an Operator be faulty if it signs Records that do not reflect its
+   check, alone or in collusion with other faulty Operators, and let t
+   be the number of faulty Operators a deployment wants to tolerate.
+
+   P1, no self confirmation:
+      All keys of one Operator form one source (Section 4.6) and
+      Convergence requires at least two representatives.  A single
+      Operator, with any number of keys, therefore never reaches a
+      Verified Fact.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 23]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   P2, forgery bound:
+      If at most t Operators are faulty and a deployment requires at
+      least t+1 independent representatives with result true for a
+      Verified Fact, then every Verified Fact is supported by at least
+      one non-faulty Operator that checked the same integrity_hash.
+      Proof: the representatives come from distinct Operators, and t+1
+      distinct Operators cannot all be faulty.  The base rule of this
+      document is t = 1.  A deployment that tolerates more faults SHOULD
+      raise the required number accordingly and MUST state it in its
+      policy.
+
+   P3, contradiction veto:
+      An admissible representative with result false prevents a Verified
+      Fact however many others agree (Section 4.4).  Safety is thereby
+      preferred over availability: up to t faulty Operators can delay a
+      Verified Fact, but cannot create a false one.  Resolving disputed
+      Artifacts is a matter of deployment policy and out of scope.
+
+   P4, reproducibility:
+      The decision depends only on the request, the Records, the
+      Verifier Registry and the evaluation context, never on the
+      implementation's clock (Section 7).  Equal inputs give the same
+      Decision Record and decision_id in every conforming
+      implementation; the golden test vectors check this.
+
+   P2 assumes that Operators listed as different are in fact
+   independent; Section 15 describes how a deployment documents that
+   assumption.
+
+13.  What a Decision Does Not Claim
+
+   A Decision Record states that the rules of this document, in the
+   named revisions, were applied to the named inputs with the stated
+   outcome.  It does not claim more.  In particular:
+
+   *  Not that the claim is true.  A Verified Fact means that the
+      evidence met the rules, not that the world is as claimed.
+
+   *  Not that Operators are independent organisations.  Grouping by
+      Operator relies on the Verifier Registry, which is trusted input;
+      the decision states, for each Operator, whether its independence
+      is evidenced or only assumed (Section 9).
+
+   *  Not who holds a key beyond what the registry entry says.  A
+      verifier is identified by a key listed in a signed Verifier
+      Registry, not by a domain name.  Revisions up to -04 of this
+      document recommended did:web identifiers, which would make the DNS
+      and the HTTPS certificate system a central trust anchor for every
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 24]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+      verifier identity.  Since -05 identity rests on the registry and
+      its Trust Root instead.  The cost of that choice is that
+      identities cannot be discovered on the web and that the registry
+      is a single trusted input; the benefit is that no DNS or
+      certificate authority can change who counts as a verifier.
+
+   *  Not that the decision holds later.  It describes its inputs at the
+      evaluation time; a later decision may replace it (Section 9.3).
+
+   *  Not that the content of the evidence was inspected.  Records carry
+      hashes, and theta and result are reported by the verifier
+      (Section 15).
+
+   *  Not that nothing speaks against the claim.  A result of false
+      prevents a Verified Fact, not a lower state.  If counted Records
+      disagree, a request that claims a lower state can still get the
+      status SUCCESS.  The Decision Record lists the Records with result
+      false in contradicting_records (Section 9.6).
+
+   *  Not that theta is calibrated.  No threshold of theta is
+      recommended as calibrated (Section 18).
+
+14.  Persistence
+
+   Decision Records and receipts MAY be stored in a database, an
+   archive, a content-addressed store or a ledger.  GEVP does not
+   require any particular storage; the decision_id and the receipt chain
+   make stored records verifiable wherever they are kept.
+
+15.  Security Considerations
+
+   The Verifier Registry is trusted input.  Signature checks and
+   grouping by Operator cannot detect an Operator listed twice under
+   different names, or collusion between registered Operators.
+   Deployments SHOULD reference evidence of each Operator's independence
+   and report where independence is only assumed (Section 9).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 25]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   The provenance field is self-reported and cannot be verified by the
+   protocol.  An Operator that relays evidence from another root under
+   its own provenance, knowingly or not, creates an apparent second
+   root, and convergence (Section 4.6) can then turn a Probabilistic
+   Assessment into a Verified Fact.  Grouping by Operator does not
+   detect this, and no bad faith is needed: an Operator may not know
+   that its feed comes from another root.  A relay that declares the
+   original provenance merges into one source and never changes the
+   verdict; an undeclared relay can reverse it.  Operators SHOULD
+   declare the upstream sources of their evidence, and deployments
+   SHOULD treat convergence that rests on undeclared feeds as unproven.
+   Two golden test vectors of the reference verifier record this limit
+   (relay_declared_one_root, relay_undeclared_known_limit).
+
+   A signature proves who produced a Record, not that its content is
+   true.  A compromised verifier key or device produces valid
+   signatures; independent corroboration by a second Operator is the
+   defence.  Keys MUST be revoked in the registry when compromise is
+   suspected.
+
+   theta and result are reported by the verifier.  An implementation
+   does not recompute them.  The signed result (Section 4.4) ensures
+   that a verifier's own negative or absent verdict cannot be counted as
+   support.
+
+   Earlier revisions stated a cost relation C_manip > 2 * C_val as an
+   engineering invariant.  In the trace published with those revisions
+   (pinned 7755f53), the relation holds for 1457 of 3000 records (48.6
+   %).  It is therefore retained only as a design target; it is not a
+   guarantee, and deployments MUST NOT rely on it for security.
+
+   Convergence over unsigned Records offers no protection against a
+   single party fabricating several "independent" Records.  Deployments
+   that use COMMITTED as the basis for a VEDS Verified Fact MUST use a
+   Verifier Registry (Section 5).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 26]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   An admissible Artifact Statement shows who produced the content and
+   that it is unchanged, not that the claim is true; hence the cap at
+   Speculative Claim (Section 9.5).  The content is given to the
+   verifier; deployments that cannot disclose it run the verifier
+   themselves (Section 16).  An implementation does not compare
+   content_sha3_256 of the statement with the integrity_hash of the
+   Records: a Record may cover other content than the Artifact's, for
+   example the evidence of its own check.  A reader who relies on both
+   therefore has to check that they concern the same content, or name an
+   evidence profile with records_cover_artifact (Appendix B).  Whether
+   Records signed by the origin's own Operator may count as an
+   independent source for its own Artifact is left open for a later
+   revision.
+
+16.  Privacy Considerations
+
+   Records and Decision Records carry identifiers and hashes, not the
+   content of the evidence.  Content MAY be kept encrypted, and
+   provenance MAY be expressed as an opaque identifier.  Receipts link
+   the decisions of one account; a service SHOULD use pseudonymous
+   account identifiers in receipts.
+
+   A hash of guessable content is a stable identifier for anyone who can
+   recompute it.  Where the content of an Artifact can be guessed, the
+   integrity hash SHOULD be computed over a salt followed by the
+   content, where the salt is at least 128 random bits chosen for one
+   evaluation of one Artifact and given only to its parties.  A salt
+   shared across Artifacts, across a class of records or by one party
+   lets every holder of the salt link records across organisations and
+   MUST NOT be used.  The artifact_id SHOULD be an opaque value chosen
+   for one evaluation when Records or Decision Records leave the domain
+   in which they were created.  A third party that is given the salt can
+   still reproduce the Decision Record (Section 9.1).  Registering a
+   Record or a Decision Record with a transparency service discloses its
+   artifact_id and the time of registration.
+
+   Checking a decision MUST NOT require contacting the service that
+   produced it or any other party: the evidence is handed to the Relying
+   Party, which verifies it offline (Section 9.1, Section 10).  A
+   Verifier Registry is obtained as a whole and is never queried per key
+   or per Artifact (Section 5), so that no party learns of a check by
+   being asked to answer it.  A service that evaluates Artifacts on
+   behalf of others learns every request it evaluates; deployments for
+   which that is not acceptable run the verifier themselves.
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 27]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+17.  IANA Considerations
+
+   This document requests no IANA actions in this revision.
+
+   The planned COSE encoding (Appendix A) uses only existing
+   registrations: the COSE header parameters CWT Claims (15) [RFC9597],
+   receipts (394), vds (395) and vdp (396) [RFC9942]; the COSE algorithm
+   Ed25519 (-19) [RFC9864]; the Verifiable Data Structure RFC9162_SHA256
+   (1) with its registered inclusion proof (-1) and consistency proof
+   (-2) [RFC9942]; and the media types application/scitt-statement+cose
+   and application/scitt-receipt+cose [RFC9943].  GEVP defines no new
+   Verifiable Data Structure and no new proof type.
+
+   A later revision is expected to register media types for the payloads
+   of Records and Decision Records ([RFC6838]), to be carried in the
+   COSE content type header parameter, once the encoding is settled.
+
+18.  Implementation Status
+
+   Note to the RFC Editor: please remove this section before
+   publication, as described in [RFC7942].
+
+   Reference verifier: https://github.com/gon-foundation/verifier,
+   release v0.11.0 (Python, with Rust, Go and TypeScript ports), Apache-
+   2.0.  It implements every normative section of this document except
+   the experimental profile of Section 11.  The same code runs in a web
+   browser at https://gravitverifier.space/sandbox/.
+
+   Test suite: gevp-conformance 0.7, 197 cases, passed by all four
+   implementations; each case compares the whole Decision Record,
+   decision_id included, and the evaluation result of Section 9.2.  It
+   has 65 core vectors, among them two for the known limit of self-
+   reported provenance (Section 15); 46 for the experimental Mandate
+   State and Evidence Profiles (Section 8, Appendix B); 4 for re-
+   evaluation, with two decisions each (Section 9.3); 20 for the
+   Artifact Statement (Section 4.2); 14 for the profile members
+   artifact_statement_required, accepted_artifact_schemas and
+   min_independent_operators; 13 for the Operator as the verifier
+   identity (Section 4.6); 14 for false and null Records and for a
+   missing Verifier Registry (Section 4.4, Section 5); and 17 for the
+   rules added in this revision.  A table that maps each normative
+   requirement to the implementations and to the vectors that detect its
+   absence is published as conformance/spec-coverage.md in the
+   repository.
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 28]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   In a differential run of 1,000,000 generated Artifact Statements and
+   requests, including malformed and adversarial input, the four
+   implementations gave identical Decision Records, decision_id
+   included, and identical evaluation results (21 December 2026;
+   reports/difftest-artifact-2026-12-21).
+
+   Differential testing: 300,000,000 generated cases, including
+   malformed and adversarial input, were decided identically by the
+   Python and Rust implementations, decision_id included (three runs, 6
+   November to 10 December 2026; the last on the code of v0.9.0).
+   Reports with the result of every seed: https://github.com/gon-
+   foundation/verifier/tree/main/reports.  Both implementations come
+   from the same team; agreement shows that they behave alike, not that
+   the behaviour is what this document intends.  On 13 and 14 December
+   2026 three people outside the team repeated parts of the last run on
+   their own machines, with seeds of their own, and found every seed
+   identical to the published result; their receipts are public at
+   https://agoranet.work.  A run comparing all four implementations is
+   planned.
+
+   One of them, James He, also wrote expected outcomes from draft-
+   gravit-gevp-15 before running anything and tested input the
+   generators do not produce.  He found that the reference verifier
+   excluded a signed Record whose verifier_id was removed, although
+   verifier_id is not signed, so that a Record with result false could
+   be made not to count.  Both implementations agreed on this behaviour.
+   It was fixed in v0.9.1 (advisory GHSA-8m5r-qjj5-7697,
+   https://github.com/gon-foundation/verifier/security/advisories/GHSA-
+   8m5r-qjj5-7697), and Section 6 now states the rule explicitly.
+
+   Two of his further findings were divergences from this document in
+   all implementations and are fixed in v0.10.0.  The Decision Record
+   left out counted false and null Records unless the gates reached
+   Verified Fact, so that a true, a false and a null Record could give
+   the same decision_id.  And with a Verifier Registry, convergence
+   grouped Records by verifier_id instead of the Operator, so that a
+   relay could lower a Verified Fact.  A comparison of the text with the
+   code then showed that the profile member min_independent_operators,
+   not in any release then, could be met with fewer Operators than it
+   asks.  Konrad Gruszka pointed out that a missing Verifier Registry
+   was not stated in every Decision Record; this is fixed as well.
+   Because of these fixes some requests get another decision_id than in
+   v0.9.1; the release notes say which.
+
+   Known differences between the implementations remain on input outside
+   the types this document names: high_impact with a value that is not a
+   boolean (Python applies the rule for some of them, the others do
+   not), freshness_max_age_seconds of 2^63 or more (Go differs), and
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 29]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   JSON numbers or strings that a parser cannot represent, such as a
+   theta of 400 digits or a lone surrogate escape (Python and Rust
+   reject the request, Go and TypeScript exclude the Record).  They are
+   open at https://github.com/gon-foundation/verifier/issues.
+
+   The hybrid signature profile (Section 11) is implemented in Python
+   and Rust as an experimental module that the kernel does not yet use,
+   with thirteen test vectors reproduced by both implementations; two of
+   them, added after an external review, check that a hybrid registry
+   binds both keys of a root.  The ML-DSA-65 and SLH-DSA-SHA2-128s
+   libraries used agree with all NIST ACVP signature verification
+   vectors for these parameter sets (pure mode).  No key in use carries
+   an ML-DSA key; the first Trust Root key ceremony uses Ed25519 only.
+
+   Decision receipts (Section 10) are implemented by an early-access
+   hosted service, https://github.com/gon-foundation/gravit-verifier-
+   service, with a client that verifies receipts and exports offline.
+
+   A reference adapter for the SAFR v1.1 runtime governance framework,
+   https://github.com/gon-foundation/gravit-safr-adapter, uses GEVP to
+   corroborate the steps of an agent's action trace.  An external
+   reviewer used it to show that release v0.5.0 counted Records with
+   result false or null as support; the signed result rule (Section 4.4)
+   was added in v0.6.0 in response.
+
+   Third-party operators: a public verification of 932 transactions of
+   two Solana liquidity pools, https://github.com/gon-foundation/gravit-
+   coffer-verification, includes an operator guide by which an
+   independent organisation re-runs the check, creates its own key and
+   signs a Record.  As of this revision, all keys in published examples
+   are test keys; no independent Operator has yet signed, and the Trust
+   Root key ceremony is pending.  Independent implementations from the
+   published text and test vectors are invited.
+
+   Reproducible evaluation: https://github.com/gon-foundation/gravit-
+   eval-pack reproduces every figure in this section with one command.
+
+   Threshold calibration: a 3000-claim trace generated by the consensus
+   engine at https://github.com/gon-foundation/gravit-grover (10x Sybil
+   amplification) gives, at theta = 0.73, a true positive rate of 91.7 %
+   (1376/1500) and a false positive rate of 7.3 % (110/1500).  The rates
+   are identical for every theta in [0.11, 0.78]: once the network has
+   converged, the threshold has little effect; what decides is whether
+   honest evidence outweighs the Sybil evidence.
+
+   Correction: revisions -00 to -07 reported TPR 93.4 % and FPR 0.4 % at
+   theta 0.73 from a trace pinned at commit 7755f53 of the gravitnet
+   repository (now https://github.com/gon-foundation/gravit-research).
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 30]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   No generator for that trace exists and its figures could not be
+   reproduced; it is superseded by the calibration above and kept
+   unchanged for the record.
+
+19.  VEDS Conformance Mapping
+
+   This section defines a normative mapping between an Artifact's
+   position in the Epistemic State Machine (Section 3) and the epistemic
+   classification taxonomy defined in Section 4.1 of
+   [I-D.gravit-verifiable-epistemic-decision] (VEDS).  This mapping
+   specifies one conformant way for a GEVP-based implementation to
+   satisfy the VEDS admissibility and classification requirements
+   referenced from VEDS Section 1; implementations are not required to
+   use GEVP, but if they do, this section applies.
+
+19.1.  RAW and VALIDATED
+
+   A RAW Artifact MUST NOT be treated as admissible evidence under VEDS
+   Section 4.2; it has not yet been checked against any admissibility
+   element.
+
+   An Artifact is VALIDATED when its Artifact Statement is admissible
+   (Section 4.2).  The four elements required by VEDS Section 4.2.1 are
+   confirmed as follows:
+
+   *  Provenance: the signature of a registered, non-revoked key of the
+      origin.
+
+   *  Integrity: the SHA3-256 hash computed by the verifier over the
+      content.
+
+   *  Freshness Bound: the window of Section 7, when the context carries
+      a freshness policy.
+
+   *  Interpretability: a schema listed by the Trust Root in
+      accepted_schemas.
+
+   A VALIDATED Artifact is admissible under VEDS Section 4.2 but MUST
+   NOT be assigned an epistemic classification under VEDS Section 4.1.1
+   higher than Speculative Claim on that basis alone; admissibility
+   alone does not establish truth.
+
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 31]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+19.2.  VERIFIED
+
+   An Artifact transitions to VERIFIED when at least one Record
+   (Section 4.3) is produced for it by a verifier, with a theta value
+   and a result.  A VERIFIED Artifact backed by exactly one Record
+   corresponds to a VEDS Probabilistic Assessment (VEDS Section 4.1.1):
+   the verifier's theta-scoring method is the documented, reproducible
+   method, and the recorded theta is the confidence value.  Where the
+   Artifact is to serve as part of the basis for a definitive VEDS
+   decision, the deployment MUST document the theta threshold it applies
+   and how that threshold was calibrated, consistent with the Impact-
+   Based Evidence Strength requirement in VEDS Section 4.2.3.  This
+   document does not recommend a specific value (see Section 18).
+
+   A GEVP implementation MUST NOT treat a single Record, regardless of
+   its theta value, as satisfying the VEDS Verified Fact definition; a
+   single verifier does not constitute independent cross-corroboration.
+
+19.3.  COMMITTED
+
+   An Artifact transitions to COMMITTED when Records from independent
+   sources achieve Convergence (Section 4.6) and the signed result rule
+   (Section 4.4) is satisfied.  A COMMITTED Artifact corresponds to a
+   VEDS Verified Fact (VEDS Section 4.1.1): the Convergence condition is
+   the mechanism by which the Artifact has been "independently confirmed
+   accurate ... through reproduction, cross-corroboration, or equivalent
+   means," as required by the VEDS Verified Fact definition.
+
+   The grouping of Section 4.6 is the minimum criterion for
+   independence.  Implementations MUST apply criteria at least as strict
+   as the Independent Corroboration Threshold mechanism in VEDS
+   Section 4.6.2, and MUST document their specific criteria in their
+   VEDS Conformance Statement (VEDS Section 5.2).
+
+19.4.  Aggregation Restriction
+
+   A set of RAW or VALIDATED Artifacts, however large, MUST NOT be
+   treated as equivalent to a COMMITTED Artifact.  Only Convergence over
+   independently produced Records, per Section 19.3, MUST be used to
+   reach COMMITTED.  This reflects the No Aggregation Laundering
+   requirement of VEDS Section 4.1.2: aggregating multiple Speculative
+   Claims does not, by itself, produce a Verified Fact.
+
+20.  References
+
+20.1.  Normative References
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 32]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/info/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/info/rfc8174>.
+
+   [RFC4648]  Josefsson, S., "The Base16, Base32, and Base64 Data
+              Encodings", RFC 4648, DOI 10.17487/RFC4648, October 2006,
+              <https://www.rfc-editor.org/info/rfc4648>.
+
+   [RFC8785]  Rundgren, A., Jordan, B., and S. Erdtman, "JSON
+              Canonicalization Scheme (JCS)", RFC 8785,
+              DOI 10.17487/RFC8785, June 2020,
+              <https://www.rfc-editor.org/info/rfc8785>.
+
+   [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
+              Signature Algorithm (EdDSA)", RFC 8032,
+              DOI 10.17487/RFC8032, January 2017,
+              <https://www.rfc-editor.org/info/rfc8032>.
+
+   [FIPS204]  National Institute of Standards and Technology, "Module-
+              Lattice-Based Digital Signature Standard", FIPS 204,
+              August 2024, <https://doi.org/10.6028/NIST.FIPS.204>.
+
+   [FIPS205]  National Institute of Standards and Technology, "Stateless
+              Hash-Based Digital Signature Standard", FIPS 205, August
+              2024, <https://doi.org/10.6028/NIST.FIPS.205>.
+
+   [I-D.gravit-verifiable-epistemic-decision]
+              Konviser, A., "Gravit Verifiable Epistemic Decision
+              Standard", Work in Progress, Internet-Draft, draft-gravit-
+              verifiable-epistemic-decision-00, 9 August 2026,
+              <https://datatracker.ietf.org/doc/draft-gravit-verifiable-
+              epistemic-decision/>.
+
+20.2.  Informative References
+
+   [I-D.krausz-verification-state]
+              Krausz, J., "The verification.* Constraint Family: Pre-
+              Action Fail-Closed Gates for AI Agent Decisions", Work in
+              Progress, Internet-Draft, draft-krausz-verification-state-
+              03, 1 October 2026, <https://datatracker.ietf.org/doc/
+              draft-krausz-verification-state/>.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 33]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   [RFC9334]  Birkholz, H., Thaler, D., Richardson, M., Smith, N., and
+              W. Pan, "Remote ATtestation procedureS (RATS)
+              Architecture", RFC 9334, DOI 10.17487/RFC9334, January
+              2023, <https://www.rfc-editor.org/info/rfc9334>.
+
+   [RFC3161]  Adams, C., Cain, P., Pinkas, D., and R. Zuccherato,
+              "Internet X.509 Public Key Infrastructure Time-Stamp
+              Protocol (TSP)", RFC 3161, DOI 10.17487/RFC3161, August
+              2001, <https://www.rfc-editor.org/info/rfc3161>.
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", RFC 6838,
+              DOI 10.17487/RFC6838, January 2013,
+              <https://www.rfc-editor.org/info/rfc6838>.
+
+   [RFC8610]  Birkholz, H., Vigano, C., and C. Bormann, "Concise Data
+              Definition Language (CDDL): A Notational Convention to
+              Express Concise Binary Object Representation (CBOR) and
+              JSON Data Structures", RFC 8610, DOI 10.17487/RFC8610,
+              June 2019, <https://www.rfc-editor.org/info/rfc8610>.
+
+   [RFC8949]  Bormann, C. and P. Hoffman, "Concise Binary Object
+              Representation (CBOR)", RFC 8949, DOI 10.17487/RFC8949,
+              December 2020, <https://www.rfc-editor.org/info/rfc8949>.
+
+   [RFC9052]  Schaad, J., "CBOR Object Signing and Encryption (COSE):
+              Structures and Process", RFC 9052, DOI 10.17487/RFC9052,
+              August 2022, <https://www.rfc-editor.org/info/rfc9052>.
+
+   [RFC9162]  Laurie, B., Messeri, E., and R. Stradling, "Certificate
+              Transparency Version 2.0", RFC 9162, DOI 10.17487/RFC9162,
+              December 2021, <https://www.rfc-editor.org/info/rfc9162>.
+
+   [RFC9942]  Steele, O., Birkholz, H., Delignat-Lavaud, A., and C.
+              Fournet, "CBOR Object Signing and Encryption (COSE)
+              Receipts", RFC 9942, DOI 10.17487/RFC9942, June 2026,
+              <https://www.rfc-editor.org/info/rfc9942>.
+
+   [RFC9943]  Birkholz, H., Delignat-Lavaud, A., Fournet, C., Deshpande,
+              Y., and S. Lasker, "An Architecture for Trustworthy and
+              Transparent Digital Supply Chains", RFC 9943,
+              DOI 10.17487/RFC9943, June 2026,
+              <https://www.rfc-editor.org/info/rfc9943>.
+
+   [RFC9597]  Looker, T. and M.B. Jones, "CBOR Web Token (CWT) Claims in
+              COSE Headers", RFC 9597, DOI 10.17487/RFC9597, June 2024,
+              <https://www.rfc-editor.org/info/rfc9597>.
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 34]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   [RFC9864]  Jones, M.B. and O. Steele, "Fully-Specified Algorithms for
+              JSON Object Signing and Encryption (JOSE) and CBOR Object
+              Signing and Encryption (COSE)", RFC 9864,
+              DOI 10.17487/RFC9864, October 2025,
+              <https://www.rfc-editor.org/info/rfc9864>.
+
+   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
+              Code: The Implementation Status Section", BCP 205,
+              RFC 7942, DOI 10.17487/RFC7942, July 2016,
+              <https://www.rfc-editor.org/info/rfc7942>.
+
+   [RFC8417]  Hunt, P., Ed., Jones, M., Denniss, W., and M. Ansari,
+              "Security Event Token (SET)", RFC 8417,
+              DOI 10.17487/RFC8417, July 2018,
+              <https://www.rfc-editor.org/info/rfc8417>.
+
+   [OPENID.SSF]
+              OpenID Foundation, "OpenID Shared Signals Framework
+              Specification 1.0", 2025, <https://openid.net/specs/
+              openid-sharedsignals-framework-1_0-final.html>.
+
+   [MLE]      Sato, T., "Mandate Lifecycle Events (MLE)", Initial review
+              draft, November 2026,
+              <https://github.com/soosproject/MLE>.
+
+   [ASF]      Sato, T., "Cross-Domain Agent Suspension and Revocation
+              Framework", Discussion draft, pre-00, December 2026,
+              <https://github.com/TomSatoGH/agent-suspension-framework>.
+
+   [SOOS]     SOOS project, MyAuberge K.K., "What does it take to run AI
+              agents in mission-critical environments?", Position for
+              discussion, December 2026, <https://soosproject.ai/>.
+
+Appendix A.  Toward a CBOR and COSE Encoding (informative)
+
+   This revision signs a line-based message (Section 4.5), which the
+   reference implementation and the test vectors use.  To align with
+   existing IETF signing formats, a future revision is expected to
+   define an additional encoding in which a Record is a SCITT Signed
+   Statement ([RFC9943], Section 6): a deterministically encoded CBOR
+   map ([RFC8949], Section 4.2) as the payload of a COSE_Sign1 structure
+   ([RFC9052]), so that Records can be registered with any transparency
+   service that accepts Signed Statements and returns COSE Receipts
+   ([RFC9942]).  The data model in CDDL ([RFC8610]), equal for the JSON
+   form of this revision:
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 35]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   gevp-record = {
+     record_id:      tstr,
+     verifier_id:    tstr,
+     theta:          float,          ; at most six decimals
+     result:         bool / null,    ; the signed verdict
+     timestamp:      tstr,           ; YYYY-MM-DDTHH:MM:SSZ, UTC
+     provenance:     tstr,
+     integrity_hash: tstr,
+     ? key_id:       tstr,           ; 16 hex characters
+     ? signature:    tstr            ; base64 Ed25519 signature
+   }
+
+   The planned mapping of a Record onto a Signed Statement:
+
+   *  Protected header alg (1): Ed25519 (-19, [RFC9864]), replacing the
+      deprecated polymorphic EdDSA (-8).
+
+   *  Protected header kid (4): the 8 bytes encoded by the 16
+      hexadecimal characters of key_id.
+
+   *  Protected header CWT Claims (15, [RFC9597]): iss (1) =
+      verifier_id, sub (2) = artifact_id, iat (6) = timestamp as seconds
+      since the epoch.  Carrying artifact_id in sub binds the Record to
+      its Artifact inside the signature and lets a transparency service
+      and a Relying Party find all Records about one Artifact, as RFC
+      9943, Section 6 requires.
+
+   *  Payload: the gevp-record map without key_id and signature, which
+      the COSE structure carries.
+
+   A transparency service that uses RFC9162_SHA256 (vds 1) returns a
+   Receipt of inclusion as specified in [RFC9942], Section 5.2.1: a
+   COSE_Sign1 whose protected header carries alg and vds (395) and whose
+   unprotected header carries vdp (396) with the inclusion proofs under
+   label -1.  The Receipts are attached to the Record in the receipts
+   header parameter (394).  A Decision Record can be issued the same
+   way, as a Signed Statement of the evaluating service with sub =
+   artifact_id, which gives an auditor an inclusion proof in addition to
+   the per-account chain of Section 10.  Before relying on a Receipt, a
+   Relying Party verifies the inclusion proof and then the Receipt
+   signature, in that order ([RFC9942], Section 5.2.1).
+
+   This encoding is not yet implemented.  The reference implementation
+   already keeps a Merkle tree as in [RFC9162] for its public receipt
+   log, so the same tree can produce RFC9162_SHA256 inclusion proofs
+   once the COSE encoding is added.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 36]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   The hybrid signature profile (Section 11), Ed25519 together with ML-
+   DSA-65, is intended for the same encoding; until it is deployed,
+   Records are signed with Ed25519 [RFC8032] only.
+
+Appendix B.  Evidence Profiles (Experimental)
+
+   This appendix is experimental and not normative for implementations
+   that do not support it.  This protocol says how evidence is checked;
+   it does not say how much evidence is enough for a given action.  A
+   payment, a consent to treatment and an item of court evidence need
+   different answers, and the parties on both sides of an organisational
+   boundary need to agree on them in advance.  An evidence profile is a
+   named, versioned and hashed set of requirements for one class of
+   action.  It adds no cryptography; it fixes values of inputs this
+   document already has.
+
+   The evaluation context MAY carry evidence_profile, an object with
+   profile_id (a non-empty string), version (an integer of at least 1)
+   and any of these members: claimed_state (the state the request must
+   claim), freshness_max_age_seconds (the largest Freshness Bound
+   allowed, Section 7), high_impact (the context must mark the decision
+   as high impact), registry_required (a Verifier Registry must be
+   accepted), mandate_required (a mandate must be named, Section 8),
+   mandate_liveness_max_age_seconds (the largest liveness bound
+   allowed), artifact_statement_required (the request must carry an
+   admissible Artifact Statement, Section 4.2),
+   accepted_artifact_schemas (a non-empty list of distinct, non-empty
+   strings; the Artifact Statement must be admissible and its schema_id
+   must be in the list, which narrows accepted_schemas of the Verifier
+   Registry), min_independent_operators (an integer of at least 1, the
+   smallest number of independent sources that support the claim) and
+   records_cover_artifact (every counted Record must cover the content
+   of the Artifact Statement).  A member not listed here makes the
+   profile unmet, so that a profile is never reported as met on a
+   requirement that nobody checked.  Stronger values than the profile
+   are allowed; weaker or missing ones are not.  A profile that is not
+   met leaves no final state (Section 9.4), and the Decision Record
+   carries profile_digest, the SHA3-256 of the canonical JSON of the
+   profile.
+
+   min_independent_operators counts the sources of Section 4.6 formed
+   from the counted Records whose result is true only, as in
+   Section 4.4.  A source that gives no verdict or contradicts the claim
+   does not count.  With a Verifier Registry these sources are
+   Operators.  Without one they rest on the self-declared verifier_id,
+   which anyone can invent; a profile that sets this member SHOULD
+   therefore also set registry_required.
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 37]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   records_cover_artifact is a boolean.  If it is true, the profile is
+   met only if the Artifact Statement is admissible (Section 4.2), at
+   least one Record is counted, and the integrity_hash of every counted
+   Record, whatever its result, equals the content_sha3_256 that the
+   verifier computed, compared as strings.  It is a requirement of a
+   profile and not a general rule, because a Record may rightly cover
+   other content, for example the evidence of its own check.
+
+   First profiles, proposed for discussion with practitioners of each
+   field; the values are not settled:
+
+   *  Payment or fee charged: claimed_state Verified Fact, a Freshness
+      Bound tied to the fee document in force, an accepted registry and
+      the agent's payment mandate.
+
+   *  Consent to treatment or data use: claimed_state Verified Fact,
+      high impact, an accepted registry, and a mandate with a short
+      liveness bound, so that a withdrawal of consent stops use at once.
+      Records carry hashes, not health data (Section 16).
+
+   *  Chain of evidence: claimed_state Verified Fact and an accepted
+      registry; long retention suggests the hybrid profile (Section 11),
+      which a later version of this appendix may add as a member.
+
+   *  Change of a critical setting: claimed_state Verified Fact, a
+      mandate with a liveness bound of minutes and a short Freshness
+      Bound.
+
+   A profile does not judge whether an action was wise or lawful, and it
+   does not prove intentions; it states which evidence was present and
+   checked.  Who publishes and signs profiles (sector bodies,
+   regulators, or the two parties), and whether a registry of profile
+   identifiers is needed, are open questions.  The question is also
+   raised in the SOOS project's discussion of agents in critical
+   environments [SOOS].
+
+Appendix C.  Changes from draft-gravit-gevp-22
+
+   This revision decides the three questions that -22 left open.  Each
+   changes the outcome of some requests.
+
+   *  The Signed Result (Section 4.4) and Composing the Final State
+      (Section 9.4): a claimed state is never SUCCESS if at least one
+      counted Record has result false and none has result true.  The
+      status is DEGRADED and the reason names the contradiction; the
+      state does not change.
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 38]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  Evidence Profiles (Appendix B): min_independent_operators counts
+      only sources whose Records have result true.
+
+   *  Evidence Profiles: new member records_cover_artifact.  That
+      Records cover the content of the Artifact Statement is a
+      requirement a profile can set, not a general rule.
+
+   *  Implementation Status: release v0.11.0 and test suite gevp-
+      conformance 0.7, with 17 new vectors.  Four earlier vectors
+      change, each with one counted Record that has result false.
+
+   Changes in draft-gravit-gevp-22, from -21:
+
+   Revision -22 described release v0.10.0 of the reference verifier and
+   changed no decision of that release.  It stated rules that the
+   implementations applied without being described, and the release
+   corrected implementations that did not follow the text.  It was
+   prompted by findings of James He and Konrad Gruszka and by a
+   comparison of the text of -21 with the code.
+
+   *  Independence and Convergence (Section 4.6): a Verified Fact needs
+      counted Records with one integrity_hash.  The reference verifier
+      has applied this since v0.7.0; the document did not say so.
+
+   *  Independence and Convergence: verifier_id is not used for grouping
+      when a Verifier Registry is in use.  No change of the rule; the
+      implementations now follow it.
+
+   *  The Signed Result (Section 4.4) and Decision Record Members
+      (Section 9.6): false and null Records are listed whatever state is
+      reached, and the members that list them are named.
+
+   *  Verifier Registry (Section 5): the member that states a missing
+      registry is named and always present.
+
+   *  Decision Record Members: the order of the reason texts for the
+      Artifact Statement and the mandate, garbled in -21, is corrected.
+
+   *  Evidence Profiles (Appendix B): new members
+      artifact_statement_required, accepted_artifact_schemas and
+      min_independent_operators.
+
+   *  What a Decision Does Not Claim (Section 13) and Security
+      Considerations (Section 15): three open questions are stated: the
+      status of a lower claim whose only counted Record has result
+      false, whether Records must cover the content of the Artifact
+      Statement, and whether an Operator without a supporting Record
+      counts towards min_independent_operators.
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 39]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  Implementation Status: release v0.10.0, test suite gevp-
+      conformance 0.6, and the differences still open.
+
+   Changes in draft-gravit-gevp-21, from -20:
+
+   The author's own check of every normative requirement of draft-
+   gravit-gevp-20 against the four implementations found the following
+   divergence; it was not reported from outside.  Section "RAW and
+   VALIDATED" required the RAW to VALIDATED transition to confirm
+   provenance, integrity, freshness and interpretability of the
+   Artifact, but no implementation had the Artifact's own provenance,
+   hash or schema as input.  CANON-VAL-002 held under the same condition
+   as CANON-VER-003, one counted Record, and so decided no outcome.  The
+   four implementations agreed with each other, not with the text.
+
+   *  New: Artifact Statement (Section 4.2), signed by the origin with a
+      key of the Verifier Registry.
+
+   *  New: Rule CANON-VAL-002, Revision 2.0 (Section 9.5).  An
+      admissible statement grants Speculative Claim without any Record;
+      a statement that is given but not admissible gives REJECTED.
+      Without a statement, decisions and decision_id are unchanged.
+
+   *  Verifier Registry: optional accepted_schemas (Section 5).
+
+   *  Decision Record: optional member artifact_admissibility
+      (Section 9.6).
+
+   *  Epistemic State Machine (Section 3) rewritten: the states are what
+      a decision establishes, shown in the Decision Record, instead of a
+      transition log that no stateless verifier keeps.
+
+   *  RAW and VALIDATED (Section 19.1): each VEDS admissibility element
+      is mapped to a check of the statement.
+
+   *  Result Vocabulary: portable expected values are now published with
+      the test suite.
+
+   *  Implementation Status: 20 Artifact Statement vectors, test suite
+      gevp-conformance 0.3, and the requirement coverage table.
+
+   Changes in draft-gravit-gevp-20, from -19:
+
+   *  Fix in Rule CANON-MND-013 (Section 8.2): mandate-suspended and
+      mandate-revoked signed by a key that is later revoked keep
+      counting.  Before, revoking the key removed them, so a suspended
+      or revoked mandate became active without any resumption.
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 40]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  Verifier Registry: optional withdrawn_mandate_events, by which the
+      Trust Root withdraws a named mandate event (Section 5).
+
+   *  Resumption after a Reported Compromise: the suspension stays
+      counted after the old key is revoked; two compromises
+      (Section 8.3).
+
+   *  Implementation Status: 12 further test vectors, 46 in total,
+      reproduced by all four implementations.
+
+   Changes in draft-gravit-gevp-19, from -18:
+
+   *  Abstract: one sentence on resumption after a reported compromise.
+      No normative change.
+
+   Changes in draft-gravit-gevp-18, from -17:
+
+   *  New, experimental: Resumption after a Reported Compromise
+      (Section 8.3).  A suspension with reason "compromise" is lifted
+      only by a resumption signed with a key that the Trust Root
+      registered after the suspension; this replaces the recommendation
+      of -17 to require a confirmation from the issuer.
+
+   *  Mandate events MAY carry reason, signed under "gravit-mandate-
+      event-v2"; events without reason are unchanged (Section 8.1).
+
+   *  Verifier Registry: optional valid_from per key (Section 5).
+
+   *  Implementation Status: nine further test vectors, reproduced by
+      all four implementations.
+
+   Changes in draft-gravit-gevp-17, from -16:
+
+   *  New, experimental: Mandate State (Section 8), rule CANON-MND-013.
+      A suspended, revoked or unknown mandate leads to REJECTED even
+      while the agent's token is valid; events use the vocabulary and
+      ordering rules of Mandate Lifecycle Events [MLE]; the Decision
+      Record shows which mandate state was relied on.
+
+   *  New, experimental: Evidence Profiles (Appendix B), named and
+      hashed sets of requirements per class of action.
+
+   *  Composing the Final State and Decision Record Members state the
+      position and the record members of both.
+
+   *  Implementation Status: 25 further test vectors, reproduced by all
+      four implementations.
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 41]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   Changes in draft-gravit-gevp-16, from -15:
+
+   *  Admissibility Screening (Section 6): malformed refers only to the
+      members of the signing message, key_id and signature; an invalid
+      verifier_id MUST NOT make a signed Record inadmissible.  Prompted
+      by a report of James He.
+
+   *  Implementation Status: release v0.9.1 with 65 test vectors and
+      four implementations; three repetitions of the differential run
+      outside the team; the defect fixed in v0.9.1 and the findings
+      still open.
+
+   *  Privacy Considerations (Section 16): the salt of a hash of
+      guessable content is scoped to one evaluation of one Artifact, and
+      checking a decision never requires contacting a service.  Prompted
+      by Mark Atwood on the audit@ietf.org list.
+
+   *  Written to state what the reference implementation does, prompted
+      by the clean-room review of Konrad Gruszka (issues 44 to 54 of the
+      verifier repository): the order of lowering and capping and the
+      status rules (Section 9.4); the members of the Decision Record
+      (Section 9.6); the JSON Canonicalization Scheme [RFC8785] named
+      normatively; freshness applies to counted Records (Section 7);
+      malformed Records are excluded with or without a registry
+      (Section 6); sources for the signed result are formed from Records
+      with result true; the six-decimal rule for theta; the line form of
+      the registry signature file and the derivation of root key_ids;
+      the receipt members; the hybrid criterion and the open points of
+      its screening order; the evaluation result is not covered by
+      decision_id.  In the published test vectors the artifact_id of a
+      request equals the vector's name.  No decision and no test vector
+      changes.
+
+   Changes in draft-gravit-gevp-15, from -14:
+
+   *  Implementation Status: differential testing of the Python and Rust
+      implementations (300,000,000 cases); thirteen hybrid test vectors,
+      two of them for key binding; the current address of the former
+      gravitnet repository.
+
+   Changes in draft-gravit-gevp-14, from -13:
+
+   *  New: Reproducibility (Section 9.1), a normative statement of the
+      inputs of a decision.
+
+   *  New: Result Vocabulary (Section 9.2): evaluated or not_evaluable
+      is now required, with an informative mapping to the four
+      verification states of [I-D.krausz-verification-state].
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 42]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  New: Re-evaluation over Time (Section 9.3), the optional
+      supersedes member.
+
+   *  New: What a Decision Does Not Claim (Section 13), including the
+      trade-off of registry-based identity against did:web.
+
+   *  Implementation Status updated to release v0.9.0.
+
+   Changes in draft-gravit-gevp-13, from -12:
+
+   *  New: Hybrid Signature Profile (Experimental), Section 11: Ed25519
+      and ML-DSA-65 over the same Record message, hybrid root keys for
+      the Verifier Registry, SLH-DSA-SHA2-128s for daily log roots.
+
+   *  Implementation Status updated to release v0.8.0 with 60 test
+      vectors and the experimental hybrid module; repository addresses
+      updated to https://github.com/gon-foundation.
+
+   Changes in draft-gravit-gevp-12, from -11:
+
+   *  Security Considerations: provenance is self-reported; a relay
+      under a new provenance creates an apparent second root.  Operators
+      declare upstream sources; convergence on undeclared feeds is
+      unproven.
+
+   *  Implementation Status updated to release v0.7.0 with 56 test
+      vectors, two of them for this known limit.
+
+   Changes in draft-gravit-gevp-11, from -10:
+
+   *  New: relation of the terms to the SCITT architecture [RFC9943]
+      (Issuer, Statement, Subject, Receipt).
+
+   *  The planned encoding is aligned with [RFC9942] and [RFC9943]: a
+      Record as a Signed Statement with iss, sub and iat in the CWT
+      Claims header, Ed25519 as COSE algorithm -19 [RFC9864], and
+      Receipts of inclusion for RFC9162_SHA256.  The earlier plan to
+      bind artifact_id as external additional data is replaced by the
+      sub claim.
+
+   *  Decision Receipts are distinguished from COSE Receipts.
+
+   *  IANA Considerations: lists the existing registrations the encoding
+      relies on; no new Verifiable Data Structure or proof type.
+
+   Changes in draft-gravit-gevp-10, from -09:
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 43]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   *  New: Safety Properties (Section 12) with a fault parameter t, the
+      forgery bound and the contradiction veto.
+
+   *  New: relation of the terms to the RATS architecture.
+
+   *  New: time bounds from independent time-stamp authorities and a
+      public randomness beacon (informative).
+
+   *  New: data model in CDDL and the planned CBOR and COSE encoding
+      (informative appendix).
+
+   *  Implementation Status: third-party operator guide; honest status
+      of keys and of the key ceremony.
+
+   *  IANA Considerations: media types announced for a later revision.
+
+   Changes in draft-gravit-gevp-09, from -08:
+
+   *  The document is rewritten as a complete specification:
+      terminology, Record fields, signing message, independence and
+      convergence, Verifier Registry and Trust Root, admissibility
+      screening, freshness and the Decision Record are now specified
+      precisely, matching the reference verifier.
+
+   *  New: the signed result of a Record (true, false, null) and its
+      effect on a Verified Fact.
+
+   *  New: evaluated versus not evaluable, and the basis of independence
+      in the Decision Record.
+
+   *  New: optional Decision Receipts for offline audit.
+
+   *  Security Considerations: a Verifier Registry is now required for
+      COMMITTED as the basis of a Verified Fact.
+
+   *  Implementation Status updated to release v0.6.0 with 47 test
+      vectors; the corrections of -08 are kept.
+
+Acknowledgments
+
+   The author thanks the reviewer who showed, with a reproduction, that
+   the result field was not applied, and the participants of IETF
+   mailing list discussions whose questions shaped this revision.
+   Toshikatsu Oga suggested bounding the time of a check from below as
+   well as from above.  James He showed, with a reproduction against the
+   reference verifier and a formal proof, that self-reported provenance
+   lets a relayed copy count as a second root, and found, with expected
+   outcomes written from draft-gravit-gevp-15 before running the code,
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 44]
+
+Internet-Draft                    GEVP                     December 2026
+
+
+   that an unsigned member could make a signed Record with result false
+   not count.  Vladislav Lenskii, Konrad Gruszka and James He repeated
+   parts of the differential run outside the team.  Konrad Gruszka built
+   a clean-room checker from draft-gravit-gevp-15 and its vectors and
+   reported where the text did not determine the result.  James He also
+   reported that false and null Records were not always listed and that
+   independence was grouped by verifier_id.  Contributors Canon Final
+   v1.1.
+
+Author's Address
+
+   Alex Konviser
+   Gravit Open Network
+   CH- Zurich
+   Switzerland
+   Email: ietf@gravit.space
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Konviser                  Expires 26 June 2027                 [Page 45]
