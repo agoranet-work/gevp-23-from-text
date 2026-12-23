@@ -2,8 +2,6 @@
 
 **Goal.** Find out whether draft-gravit-gevp-23 can be implemented by someone who has only the text. The four existing implementations (Python, Rust, Go, TypeScript) come from one team, so their agreement does not answer that.
 
-**This is volunteer work.** The Foundation does not pay for it, and nobody is paid for a result.
-
 **A failed case is a useful result.** The most valuable thing you can send back is a list of places where the text left you guessing.
 
 ## What to build
@@ -106,6 +104,10 @@ Security problems: please report them privately, not in a public issue.
 - what you had seen of the reference code before, and your relation to the Foundation (employment, payment, shared projects)
 
 Send it to: implement@gravit.space
+
+## Payment
+
+This is volunteer work. The Foundation does not pay for it, and nobody is paid for a good or a bad result. You can stop at any point; a partial result and your notes are still useful.
 
 ## How the result may be described
 
